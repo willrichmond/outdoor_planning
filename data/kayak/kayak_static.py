@@ -274,6 +274,8 @@ section_list = [
         "american_whitewater": "https://www.americanwhitewater.org/content/River/view/river-detail/592/main",
         "state": "Idaho",
         "video": [
+            "https://gopro.com/v/ed4a303a-7885-4e30-abbd-225a6c4b3547",
+            "https://www.youtube.com/watch?v=bbOoKHiprTo",
             "https://www.youtube.com/watch?v=F4wAC3s0Qaw",
             "https://www.youtube.com/watch?v=T2FY2ngnxc0",
             "https://www.youtube.com/watch?v=KQUpsJBmuzs",
@@ -295,6 +297,7 @@ section_list = [
         "lon": -115.16628540704463,
         "american_whitewater": "https://www.americanwhitewater.org/content/River/view/river-detail/593/main",
         "state": "Idaho",
+        "video":['https://www.youtube.com/watch?v=99nShX5dMPk']
     },
     {
         "section_id": 7,
@@ -354,6 +357,7 @@ section_list = [
             "https://www.youtube.com/watch?v=uZoslej2xjM",
             "https://www.youtube.com/watch?v=elx8Z9RNZkw",
             "https://www.youtube.com/watch?v=Wwbfz8lj0ow",
+            "https://gopro.com/v/450d6489-d0f1-48b8-b003-583d003f0774",
         ],
     },
     {
@@ -393,6 +397,9 @@ section_list = [
         "lon": -115.65993042333568,
         "american_whitewater": "https://www.americanwhitewater.org/content/River/view/river-detail/3087/main",
         "state": "Idaho",
+        "video": [
+            "https://www.youtube.com/watch?v=UP0QFoo8VBI",
+        ],
     },
     {
         "section_id": 12,
@@ -479,6 +486,8 @@ section_list = [
         "notes": "Put-in is White Pine/Indian Grave, mile post 138",
         "video": [
             "https://www.youtube.com/watch?v=aninJaYapI0",
+            "https://www.youtube.com/watch?v=dMjlXsxczfw",
+            "https://www.youtube.com/watch?v=5wkBf338oXo",
             "https://www.youtube.com/watch?v=MiyUxEMoM2s",
             "https://www.youtube.com/watch?v=W6FAd0te2qk",
             "https://www.youtube.com/watch?v=l9DKDqLYpvY",
@@ -589,6 +598,7 @@ section_list = [
             "https://www.google.com/maps/d/viewer?mid=1UDNGqpXG4ZJ3p9U_2kRn57qMkZGsddk&ll=42.73448815784179%2C-114.49304604999999&z=10",
         ],
         "video": [
+            "https://www.youtube.com/watch?v=bR7fhe2iFhY",
             "https://www.youtube.com/watch?v=pNkSCPHRA9k",
             "https://www.youtube.com/watch?v=24O2zdH3bxQ",
             "https://www.youtube.com/watch?v=dwFAPIqpDSg",
