@@ -273,8 +273,9 @@ section_list = [
         "lon": -116.11551982370194,
         "american_whitewater": "https://www.americanwhitewater.org/content/River/view/river-detail/592/main",
         "state": "Idaho",
+        "link":["https://gopro.com/v/ed4a303a-7885-4e30-abbd-225a6c4b3547",],
         "video": [
-            "https://gopro.com/v/ed4a303a-7885-4e30-abbd-225a6c4b3547",
+
             "https://www.youtube.com/watch?v=bbOoKHiprTo",
             "https://www.youtube.com/watch?v=F4wAC3s0Qaw",
             "https://www.youtube.com/watch?v=T2FY2ngnxc0",
