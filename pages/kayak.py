@@ -194,6 +194,7 @@ with tab_forecast:
 
     st.header("Weather Forecast for Sections")
 
+    st.subheader("Daily Temps")
     st.line_chart(
             section_df.filter(
         pl.col("section_name").is_in(forecast_section_options)
@@ -205,33 +206,25 @@ with tab_forecast:
             height=500,
         )
 
-    st.area_chart(
-            section_df.filter(
+    daily_temps = (
+        section_df.filter(
         pl.col("section_name").is_in(forecast_section_options)
-    ).select("section_id", "section_name").join(section_point_weather_forecast, on="section_id"),
-            x="start",
-            y="temperature",
-            color="section_name",
-            width="stretch",
-            height=500,
-        )
+    ).select("section_id", "section_name").join(section_point_weather_forecast, on="section_id")
+    .with_columns(date=pl.col("start").dt.date())
+    .group_by(['section_id', 'section_name', 'date'])
+    .agg(low=pl.col('temperature').min(), high=pl.col('temperature').max())
+    )
 
-    data = pl.DataFrame({
-    "section": ["a", "a", "b", "b"],
-    "date": ["2026-05-01", "2026-05-02", "2026-05-01", "2026-05-02"],
-    "low": [35, 40, 28, 33],
-    "high": [42, 90, 55, 60],
-})
 
-    st.dataframe(data)
-
-    base = alt.Chart(data).encode(
+    base = alt.Chart(daily_temps).encode(
     x=alt.X("date:T", axis=alt.Axis(title="Date")),
-    xOffset=alt.XOffset("section:N"),
+    xOffset=alt.XOffset("section_name:N"),
     y=alt.Y("low:Q", axis=alt.Axis(title="Temperature (°F)")),
     y2=alt.Y2("high:Q"),
-    color=alt.Color("section:N"),
-)
+    color=alt.Color("section_name:N"),
+).properties(
+    title="Daily Highs & Lows"
+    )
 
     rule = base.mark_rule(strokeWidth=2)
     low_point = base.mark_point(filled=True, size=60).encode(y="low:Q")
@@ -253,9 +246,30 @@ with tab_forecast:
         stack=None,
     ),
     color=alt.Color("section_name:N"),
+    ).properties(
+    title="Chance of Precip"
     )
 
     st.altair_chart(chart, width='stretch')
+
+    st.subheader("Chance of Precipitation")
+
+    precip_prob = (section_df.filter(
+        pl.col("section_name").is_in(forecast_section_options)
+    ).select("section_id", "section_name")
+    .join(section_point_weather_forecast.select('section_id','start','probability_precipitation'),
+          on="section_id"))
+
+    st.dataframe(precip_prob)
+
+    st.line_chart(
+            precip_prob,
+            x="start",
+            y="probability_precipitation",
+            color="section_name",
+            width="stretch",
+            height=500,
+        )
 
 with tab_section_details:
     river_details_section_option = st.selectbox(
