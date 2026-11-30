@@ -192,7 +192,7 @@ with tab_forecast:
     st.header("Forecast Data Table")
     st.dataframe(kayaking_levels_filtered)
 
-    st.header("Weather Forecast for Sections")
+    st.header("Weather Forecast")
 
     st.subheader("Daily Temps")
     st.line_chart(
@@ -206,64 +206,13 @@ with tab_forecast:
             height=500,
         )
 
-    daily_temps = (
-        section_df.filter(
-        pl.col("section_name").is_in(forecast_section_options)
-    ).select("section_id", "section_name").join(section_point_weather_forecast, on="section_id")
-    .with_columns(date=pl.col("start").dt.date())
-    .group_by(['section_id', 'section_name', 'date'])
-    .agg(low=pl.col('temperature').min(), high=pl.col('temperature').max())
-    )
-
-
-    base = alt.Chart(daily_temps).encode(
-    x=alt.X("date:T", axis=alt.Axis(title="Date")),
-    xOffset=alt.XOffset("section_name:N"),
-    y=alt.Y("low:Q", axis=alt.Axis(title="Temperature (°F)")),
-    y2=alt.Y2("high:Q"),
-    color=alt.Color("section_name:N"),
-).properties(
-    title="Daily Highs & Lows"
-    )
-
-    rule = base.mark_rule(strokeWidth=2)
-    low_point = base.mark_point(filled=True, size=60).encode(y="low:Q")
-    high_point = base.mark_point(filled=True, size=60).encode(y="high:Q")
-
-    chart = rule + low_point + high_point
-
-    st.altair_chart(chart, width="stretch", height=500)
-
-
-    chart = alt.Chart(section_df.filter(
-        pl.col("section_name").is_in(forecast_section_options)
-    ).select("section_id", "section_name").join(section_point_weather_forecast, on="section_id")).mark_area().encode(
-    x=alt.X("start:T", axis=alt.Axis(title="Date")),
-    y=alt.Y(
-        "probability_precipitation:Q",
-        axis=alt.Axis(title="Precipitation Probability", labelExpr="datum.value + '%'"),
-        scale=alt.Scale(domain=[0, 100]),
-        stack=None,
-    ),
-    color=alt.Color("section_name:N"),
-    ).properties(
-    title="Chance of Precip"
-    )
-
-    st.altair_chart(chart, width='stretch')
 
     st.subheader("Chance of Precipitation")
 
-    precip_prob = (section_df.filter(
-        pl.col("section_name").is_in(forecast_section_options)
-    ).select("section_id", "section_name")
-    .join(section_point_weather_forecast.select('section_id','start','probability_precipitation'),
-          on="section_id"))
-
-    st.dataframe(precip_prob)
-
     st.line_chart(
-            precip_prob,
+            section_df.filter(
+        pl.col("section_name").is_in(forecast_section_options)
+    ).select("section_id", "section_name").join(section_point_weather_forecast, on="section_id"),
             x="start",
             y="probability_precipitation",
             color="section_name",
@@ -353,21 +302,70 @@ with tab_section_details:
 
         if selected_point_weather_forecast is not None and len(selected_point_weather_forecast) > 0:
 
-            st.line_chart(
-            selected_point_weather_forecast,
-            x="start",
-            y="temperature",
-            width="stretch",
-            height=500,
-        )
-            st.area_chart(
-            selected_point_weather_forecast,
-            x="start",
-            y="temperature",
-            width="stretch",
-            height=500,
-        )
+            daily_temps_point = (
+                selected_point_weather_forecast
+                .with_columns(date=pl.col("start").dt.date())
+                .group_by('date')
+                .agg(temp_low=pl.col('temperature').min(),
+                    temp_high=pl.col('temperature').max(),
+                    )
+            )
 
+            daily_temps_point_low = daily_temps_point['temp_low'].min() - 10
+            daily_temps_point_high = daily_temps_point['temp_high'].max() + 10
+            y_scale = alt.Scale(domain=[daily_temps_point_low, daily_temps_point_high])
+
+
+            base = alt.Chart(daily_temps_point).encode(
+                x=alt.X("date:T", axis=alt.Axis(title="Date")),
+            ).properties(
+                title="Daily Highs & Lows"
+            )
+
+            rule = base.mark_rule(strokeWidth=2).encode(
+                y=alt.Y("temp_low:Q", scale=y_scale, axis=alt.Axis(title="Temperature (°F)")),
+                y2=alt.Y2("temp_high:Q"),
+            )
+            low_point = base.mark_point(filled=True, size=60).encode(
+                y=alt.Y("temp_low:Q", scale=y_scale)
+            )
+            high_point = base.mark_point(filled=True, size=60).encode(
+                y=alt.Y("temp_high:Q", scale=y_scale)
+            )
+
+            layers = [rule, low_point, high_point]
+
+            if daily_temps_point_high > 80:
+                hot_line = alt.Chart(pl.DataFrame({"y": [80]})).mark_rule(
+                    color="red", strokeDash=[6, 4], strokeWidth=1.5
+                ).encode(y=alt.Y("y:Q", scale=y_scale))
+                layers.append(hot_line)
+
+            if daily_temps_point_low < 32:
+                freeze_line = alt.Chart(pl.DataFrame({"y": [32]})).mark_rule(
+                    color="blue", strokeDash=[6, 4], strokeWidth=1.5
+                ).encode(y=alt.Y("y:Q", scale=y_scale))
+                layers.append(freeze_line)
+
+            chart = alt.layer(*layers)
+
+            st.altair_chart(chart, width="stretch", height=500)
+
+
+            chart = alt.Chart(selected_point_weather_forecast.select('start', 'probability_precipitation').rename({'start':'date'})).mark_area().encode(
+            x=alt.X("date:T", axis=alt.Axis(title="Date")),
+            y=alt.Y(
+                "probability_precipitation:Q",
+                axis=alt.Axis(title="Precipitation Probability", labelExpr="datum.value + '%'"),
+                scale=alt.Scale(domain=[0, 100]),
+                stack=None,
+            ),
+            #color=alt.Color("section_name:N"),
+            ).properties(
+            title="Chance of Precip"
+            )
+
+            st.altair_chart(chart, width='stretch')
 
 
             st.dataframe(selected_point_weather_forecast,

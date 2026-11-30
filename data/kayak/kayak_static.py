@@ -383,6 +383,7 @@ section_list = [
             "https://www.youtube.com/watch?v=BCq61US91Mk",
             "https://www.youtube.com/watch?v=wZ6EQBSSHkI",
             "https://www.youtube.com/watch?v=lX9Q-32TT8s",
+            "https://www.youtube.com/watch?v=lX9Q-32TT8s",
         ],
     },
     {
