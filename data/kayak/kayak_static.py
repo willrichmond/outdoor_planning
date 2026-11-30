@@ -208,7 +208,7 @@ section_list = [
         "min_level": 1_500,
         "medium_level": 4_000,
         "high_level": 8_000,
-        "max_level": 15_000,
+        "max_level": 13_000,
         "lat": 44.08439,
         "lon": -116.11632,
         "american_whitewater": "https://www.americanwhitewater.org/content/River/view/river-detail/4360/main",
@@ -273,7 +273,11 @@ section_list = [
         "lon": -116.11551982370194,
         "american_whitewater": "https://www.americanwhitewater.org/content/River/view/river-detail/592/main",
         "state": "Idaho",
+        "link":["https://gopro.com/v/ed4a303a-7885-4e30-abbd-225a6c4b3547",
+                'https://gopro.com/v/1cde0b8f-f346-4571-bfb2-22bdebbe0c69'],
         "video": [
+
+            "https://www.youtube.com/watch?v=bbOoKHiprTo",
             "https://www.youtube.com/watch?v=F4wAC3s0Qaw",
             "https://www.youtube.com/watch?v=T2FY2ngnxc0",
             "https://www.youtube.com/watch?v=KQUpsJBmuzs",
@@ -295,6 +299,7 @@ section_list = [
         "lon": -115.16628540704463,
         "american_whitewater": "https://www.americanwhitewater.org/content/River/view/river-detail/593/main",
         "state": "Idaho",
+        "video":['https://www.youtube.com/watch?v=99nShX5dMPk']
     },
     {
         "section_id": 7,
@@ -354,6 +359,7 @@ section_list = [
             "https://www.youtube.com/watch?v=uZoslej2xjM",
             "https://www.youtube.com/watch?v=elx8Z9RNZkw",
             "https://www.youtube.com/watch?v=Wwbfz8lj0ow",
+            "https://gopro.com/v/450d6489-d0f1-48b8-b003-583d003f0774",
         ],
     },
     {
@@ -364,8 +370,8 @@ section_list = [
         "flow_unit": "cfs",
         "min_level": 800,
         "medium_level": 2_500,
-        "high_level": 4_000,
-        "max_level": 5_500,
+        "high_level": 5_500,
+        "max_level": 10_000,
         "lat": 44.09266,
         "lon": -116.04273,
         "american_whitewater": "https://www.americanwhitewater.org/content/River/view/river-detail/596/main",
@@ -376,6 +382,7 @@ section_list = [
             "https://www.youtube.com/watch?v=9L0KsoEBN90",
             "https://www.youtube.com/watch?v=BCq61US91Mk",
             "https://www.youtube.com/watch?v=wZ6EQBSSHkI",
+            "https://www.youtube.com/watch?v=lX9Q-32TT8s",
             "https://www.youtube.com/watch?v=lX9Q-32TT8s",
         ],
     },
@@ -393,6 +400,9 @@ section_list = [
         "lon": -115.65993042333568,
         "american_whitewater": "https://www.americanwhitewater.org/content/River/view/river-detail/3087/main",
         "state": "Idaho",
+        "video": [
+            "https://www.youtube.com/watch?v=UP0QFoo8VBI",
+        ],
     },
     {
         "section_id": 12,
@@ -476,11 +486,15 @@ section_list = [
         "link": [
             "https://docs.google.com/spreadsheets/d/1mRQGuui8FOxZkd8GaWBucpU4-5n5Qlobp5tqRziM-lk/edit?gid=658837342#gid=658837342",
         ],
+        "notes": "Put-in is White Pine/Indian Grave, mile post 138",
         "video": [
             "https://www.youtube.com/watch?v=aninJaYapI0",
+            "https://www.youtube.com/watch?v=dMjlXsxczfw",
+            "https://www.youtube.com/watch?v=5wkBf338oXo",
             "https://www.youtube.com/watch?v=MiyUxEMoM2s",
             "https://www.youtube.com/watch?v=W6FAd0te2qk",
             "https://www.youtube.com/watch?v=l9DKDqLYpvY",
+            "https://www.youtube.com/watch?v=dMjlXsxczfw",
         ],
     },
     {
@@ -584,12 +598,16 @@ section_list = [
         "link": [
             "https://www.whitewaterguidebook.com/idaho/snake-river-murtaugh/",
             "https://www.oregonkayaking.net/rivers/murtaugh/murtaugh.html",
+            "https://www.google.com/maps/d/viewer?mid=1UDNGqpXG4ZJ3p9U_2kRn57qMkZGsddk&ll=42.73448815784179%2C-114.49304604999999&z=10",
         ],
         "video": [
+            "https://www.youtube.com/watch?v=bR7fhe2iFhY",
             "https://www.youtube.com/watch?v=pNkSCPHRA9k",
             "https://www.youtube.com/watch?v=24O2zdH3bxQ",
             "https://www.youtube.com/watch?v=dwFAPIqpDSg",
             "https://www.youtube.com/watch?v=Wa2HcFFjXyI",
+            'https://www.youtube.com/watch?v=jurQz_Y20q4',
+            'https://www.youtube.com/watch?v=-PMsxAmqFVQ',
         ],
     },
     {

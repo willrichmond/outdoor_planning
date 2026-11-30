@@ -11,9 +11,13 @@ from utils.kayak_utils import (
     get_river_gauge_data,
     get_kayaking_levels_range,
     get_color_flow_range,
+    get_section_color_flow_bands,
+    get_section_flow_chart,
 )
+from utils.weather_utils import get_noaa_point_forecast_dataframe
 from data.kayak.kayak_static import section_list, gauge_list, river_list
 
+st.set_page_config(layout='wide')
 
 @st.cache_data(ttl=3600)
 def load_static_data() -> Tuple[pl.DataFrame, List[Dict[str, Any]], pl.DataFrame]:
@@ -97,11 +101,14 @@ def run_river_flow_apis(
 
     kayaking_levels_current = get_current_river_levels(kayaking_levels_range, river_df)
 
+    section_point_weather_forecast = get_noaa_point_forecast_dataframe(df=section_df.select('section_id', 'lat', 'lon'), identifier_column='section_id')
+
     return (
         kayaking_levels_current,
         kayaking_levels_range,
         gauge_run_details,
         clean_gauge_data,
+        section_point_weather_forecast
     )
 
 
@@ -113,6 +120,7 @@ with st.spinner("Fetching river levels..."):
         kayaking_levels_range,
         gauge_run_details,
         clean_gauge_data,
+        section_point_weather_forecast,
     ) = run_river_flow_apis(gauge_list, section_df, river_df)
 
 
@@ -159,6 +167,7 @@ with tab_forecast:
         default=["Staircase", "The Canyon"],
     )
 
+
     kayaking_levels_filtered = (
         kayaking_levels_range.lazy()
         .select("section_name", "mountain_time", "river_level", "flow_type")
@@ -182,6 +191,34 @@ with tab_forecast:
 
     st.header("Forecast Data Table")
     st.dataframe(kayaking_levels_filtered)
+
+    st.header("Weather Forecast")
+
+    st.subheader("Daily Temps")
+    st.line_chart(
+            section_df.filter(
+        pl.col("section_name").is_in(forecast_section_options)
+    ).select("section_id", "section_name").join(section_point_weather_forecast, on="section_id"),
+            x="start",
+            y="temperature",
+            color="section_name",
+            width="stretch",
+            height=500,
+        )
+
+
+    st.subheader("Chance of Precipitation")
+
+    st.line_chart(
+            section_df.filter(
+        pl.col("section_name").is_in(forecast_section_options)
+    ).select("section_id", "section_name").join(section_point_weather_forecast, on="section_id"),
+            x="start",
+            y="probability_precipitation",
+            color="section_name",
+            width="stretch",
+            height=500,
+        )
 
 with tab_section_details:
     river_details_section_option = st.selectbox(
@@ -215,6 +252,10 @@ with tab_section_details:
 
     with st.expander("Map"):
         st.text(f"Put in: {section_overlay['lat']}, {section_overlay['lon']}")
+
+        if section_overlay["notes"]:
+            st.text(f"Notes: {section_overlay['notes']}")
+
         st.map(
             pl.DataFrame(
                 {"lat": [section_overlay["lat"]], "lon": [section_overlay["lon"]]}
@@ -228,186 +269,113 @@ with tab_section_details:
         ).T.style.map(lambda val: level_colors.get(val, ""))
     )
 
-    river_level_min = kayaking_levels_section["river_level"].min()
-    river_level_max = kayaking_levels_section["river_level"].max()
-
-    if river_level_max < section_overlay["min_level"]:
-        bands_dict = {
-            "y1": [
-                0,
-                section_overlay["min_level"],
-            ],
-            "y2": [
-                section_overlay["min_level"],
-                section_overlay["medium_level"],
-            ],
-            "color": [
-                "#E74C3C",
-                "#89CFF0",
-            ],
-        }
-
-    elif river_level_min > section_overlay["max_level"]:
-        bands_dict = {
-            "y1": [section_overlay["high_level"], section_overlay["max_level"]],
-            "y2": [section_overlay["max_level"], (river_level_max * 1.1)],
-            "color": ["#FFEA00", "#E74C3C"],
-        }
-    elif (
-        river_level_min > section_overlay["min_level"]
-        and river_level_max < section_overlay["high_level"]
-    ):
-        bands_dict = {
-            "y1": [
-                (section_overlay["min_level"] / 2),
-                section_overlay["min_level"],
-                section_overlay["medium_level"],
-                section_overlay["high_level"],
-            ],
-            "y2": [
-                section_overlay["min_level"],
-                section_overlay["medium_level"],
-                section_overlay["high_level"],
-                (section_overlay["high_level"] * 2 + section_overlay["max_level"]) / 3,
-            ],
-            "color": [
-                "#E74C3C",
-                "#89CFF0",
-                "#2ECC71",
-                "#FFEA00",
-            ],
-        }
-
-    elif river_level_min > section_overlay["medium_level"]:
-        bands_dict = {
-            "y1": [
-                (section_overlay["min_level"] + section_overlay["medium_level"]) / 2,
-                section_overlay["medium_level"],
-                section_overlay["high_level"],
-                section_overlay["max_level"],
-            ],
-            "y2": [
-                section_overlay["medium_level"],
-                section_overlay["high_level"],
-                section_overlay["max_level"],
-                (section_overlay["max_level"] * 1.1),
-            ],
-            "color": ["#89CFF0", "#2ECC71", "#FFEA00", "#E74C3C"],
-        }
-
-    else:
-        bands_dict = {
-            "y1": [
-                0,
-                section_overlay["min_level"],
-                section_overlay["medium_level"],
-                section_overlay["high_level"],
-                section_overlay["max_level"],
-            ],
-            "y2": [
-                section_overlay["min_level"],
-                section_overlay["medium_level"],
-                section_overlay["high_level"],
-                section_overlay["max_level"],
-                (section_overlay["max_level"] * 1.1),
-            ],
-            "color": ["#E74C3C", "#89CFF0", "#2ECC71", "#FFEA00", "#E74C3C"],
-        }
-
-    bands_df = pl.DataFrame(
-        bands_dict, schema={"y1": pl.Float64, "y2": pl.Float64, "color": pl.Utf8}
+    # Creating the flow color bands
+    flow_bands = get_section_color_flow_bands(
+        kayaking_levels_section=kayaking_levels_section, section_overlay=section_overlay
     )
 
     levels_standard = kayaking_levels_section.filter(
         pl.col("flow_type") == "standard"
     ).select("mountain_time", "river_level")
-    x_min = levels_standard["mountain_time"].min()
-    x_max = levels_standard["mountain_time"].max()
-
-    bands_df = bands_df.with_columns(
-        [
-            pl.lit(x_min).alias("x_min"),
-            pl.lit(x_max).alias("x_max"),
-        ]
-    )
 
     levels_max = kayaking_levels_section.filter(pl.col("flow_type") == "max").select(
         "mountain_time", "river_level"
     )
 
-    chart_domain = [
-        bands_df["y1"].min(),
-        bands_df["y2"].max(),
-    ]
-
-    bands = (
-        alt.Chart(bands_df)
-        .mark_rect(opacity=0.6)
-        .encode(
-            x=alt.X(
-                "x_min:T",
-                axis=alt.Axis(
-                    title="Date",
-                ),
-            ),
-            x2=alt.X2("x_max:T"),
-            y=alt.Y(
-                "y1:Q",
-                axis=alt.Axis(title=f"River Level {section_overlay['flow_unit']}"),
-                scale=alt.Scale(domain=chart_domain, clamp=True),
-            ),
-            y2=alt.Y2(
-                "y2:Q",
-            ),
-            color=alt.Color("color:N", scale=None),
-        )
-        .properties(
-            title={
-                "text": [f"{river_details_section_option} Flows"],
-                "color": "black",
-                "anchor": "start",
-            }
-        )
+    section_flow_chart = get_section_flow_chart(
+        flow_bands=flow_bands,
+        levels_standard=levels_standard,
+        levels_max=levels_max,
+        section_overlay=section_overlay,
+        river_details_section_option=river_details_section_option,
     )
 
-    line_standard = (
-        alt.Chart(levels_standard)
-        .mark_line(color="#2c3e6b", strokeWidth=2)
-        .encode(
-            x=alt.X("mountain_time:T", axis=alt.Axis(title="Date")),
-            y=alt.Y(
-                "river_level:Q",
-                scale=alt.Scale(domain=chart_domain, clamp=True),
-                axis=alt.Axis(title=f"River Level {section_overlay['flow_unit']}"),
-            ),
-        )
-    )
-
-    if not levels_max.is_empty():
-        line_max = (
-            alt.Chart(levels_max)
-            .mark_line(
-                color="#e67e22",
-                strokeWidth=2,
-            )
-            .encode(
-                x=alt.X("mountain_time:T", axis=alt.Axis(title="Date")),
-                y=alt.Y(
-                    "river_level:Q",
-                    scale=alt.Scale(domain=chart_domain, clamp=True),
-                    axis=alt.Axis(title=f"River Level {section_overlay['flow_unit']}"),
-                ),
-            )
-        )
-        chart = line_standard + line_max + bands
-
-    else:
-        chart = line_standard + bands
-
-    st.altair_chart(chart, width="stretch", height=500)
+    st.altair_chart(section_flow_chart, width="stretch", height=500)
 
     with st.expander("Flow levels data table"):
         st.dataframe(kayaking_levels_section)
+
+    with st.expander("Weather Forecast"):
+        selected_point_weather_forecast = section_point_weather_forecast.filter(
+            pl.col("section_id") == section_overlay["section_id"]
+        )
+
+        if selected_point_weather_forecast is not None and len(selected_point_weather_forecast) > 0:
+
+            daily_temps_point = (
+                selected_point_weather_forecast
+                .with_columns(date=pl.col("start").dt.date())
+                .group_by('date')
+                .agg(temp_low=pl.col('temperature').min(),
+                    temp_high=pl.col('temperature').max(),
+                    )
+            )
+
+            daily_temps_point_low = daily_temps_point['temp_low'].min() - 10
+            daily_temps_point_high = daily_temps_point['temp_high'].max() + 10
+            y_scale = alt.Scale(domain=[daily_temps_point_low, daily_temps_point_high])
+
+
+            base = alt.Chart(daily_temps_point).encode(
+                x=alt.X("date:T", axis=alt.Axis(title="Date")),
+            ).properties(
+                title="Daily Highs & Lows"
+            )
+
+            rule = base.mark_rule(strokeWidth=2).encode(
+                y=alt.Y("temp_low:Q", scale=y_scale, axis=alt.Axis(title="Temperature (°F)")),
+                y2=alt.Y2("temp_high:Q"),
+            )
+            low_point = base.mark_point(filled=True, size=60).encode(
+                y=alt.Y("temp_low:Q", scale=y_scale)
+            )
+            high_point = base.mark_point(filled=True, size=60).encode(
+                y=alt.Y("temp_high:Q", scale=y_scale)
+            )
+
+            layers = [rule, low_point, high_point]
+
+            if daily_temps_point_high > 80:
+                hot_line = alt.Chart(pl.DataFrame({"y": [80]})).mark_rule(
+                    color="red", strokeDash=[6, 4], strokeWidth=1.5
+                ).encode(y=alt.Y("y:Q", scale=y_scale))
+                layers.append(hot_line)
+
+            if daily_temps_point_low < 32:
+                freeze_line = alt.Chart(pl.DataFrame({"y": [32]})).mark_rule(
+                    color="blue", strokeDash=[6, 4], strokeWidth=1.5
+                ).encode(y=alt.Y("y:Q", scale=y_scale))
+                layers.append(freeze_line)
+
+            chart = alt.layer(*layers)
+
+            st.altair_chart(chart, width="stretch", height=500)
+
+
+            chart = alt.Chart(selected_point_weather_forecast.select('start', 'probability_precipitation').rename({'start':'date'})).mark_area().encode(
+            x=alt.X("date:T", axis=alt.Axis(title="Date")),
+            y=alt.Y(
+                "probability_precipitation:Q",
+                axis=alt.Axis(title="Precipitation Probability", labelExpr="datum.value + '%'"),
+                scale=alt.Scale(domain=[0, 100]),
+                stack=None,
+            ),
+            #color=alt.Color("section_name:N"),
+            ).properties(
+            title="Chance of Precip"
+            )
+
+            st.altair_chart(chart, width='stretch')
+
+
+            st.dataframe(selected_point_weather_forecast,
+                         column_config={
+        "icon": st.column_config.ImageColumn(
+            "Weather",
+        )
+    },)
+        else:
+            st.write("No weather forecast data available for this section.")
 
     if section_overlay["video"]:
         with st.expander("Video"):
@@ -421,3 +389,6 @@ with tab_gauges:
 
     st.header("Gauge Data Table")
     st.dataframe(clean_gauge_data)
+
+
+
